@@ -1,0 +1,80 @@
+#include <thread>
+#include <assist/core/helper/PluginRepository.h>
+#include <assist/core/helper/Scheduler.h>
+#include <assist/core/helper/XmlLoader.h>
+#include <assist/core/visual/MainWindow.h>
+#include <assist/core/visual/ImGuiWindow.h>
+#include <assist/core/visual/FlowView.h>
+//#include <assist/core/qt/gui/MainWindow.h>
+
+#include <assist/core/components/RTScheduler.h>
+
+int main(int argc, char* argv[]) {
+//    std::cout << "MAIN THREAD = " << std::this_thread::get_id() << std::endl;
+
+    assist::core::helper::PluginRepository::load_gl_plugins(true);
+    assist::core::helper::PluginRepository::load_qt_plugins(true);
+
+    assist::core::Context * ctx = assist::core::Context::getRootContext();
+
+    if (argc==1) ;
+    else if (argc>=2) {
+        if (! assist::core::helper::XmlLoader::loadXML(argv[1],ctx,true)) {
+            std::cerr << "FILE NOT LOADED" << std::endl;
+            return 1;
+        }
+    }
+	if (argc>2)
+	{
+		if (strcmp("-s", argv[2]))
+		{
+			std::cerr << "Option " << argv[2]
+					  << " unknown. To set the AdvancedTimer log, use -s option followed by the number of millisecond for each time integration in integer"
+					  << std::endl;
+			return 1;
+		}
+		else if(argc == 3)
+		{
+			std::cerr
+					<< "You should specify a the number of millisecond for each time integration in integer. Ignoring this option."
+					<< std::endl;
+			return 1;
+		}
+	}
+
+//    assist::core::Context * fc = assist::core::gui::FlowContext::getGuiContext(ctx);
+
+
+    auto window_glfw = assist::core::visual::MainWindow::create<assist::core::visual::ImGuiMainWindow>("Assist blueprint", true, 25, new assist::core::visual::FlowView(ctx));
+    if (window_glfw==NULL) std::cerr << "Cannot create glfw window" << std::endl;
+
+//    auto window_glfw2 = assist::core::visual::MainWindow::create<assist::core::visual::ImGuiMainWindow>("Window 2", false, 25 ,new assist::core::visual::FlowView(ctx));
+//    if (window_glfw2==NULL) std::cerr << "Cannot create glfw window" << std::endl;
+
+//    auto window_qt = assist::core::qt::gui::MainWindow::create(ctx,true);
+//    if (window_qt==NULL) std::cerr << "Cannot create qt window" << std::endl;
+
+
+//    assist::core::DataNode<assist::core::DataRTScheduler> * d = new assist::core::DataNode<assist::core::DataRTScheduler>();
+//    assist::core::RTScheduler * sc = new assist::core::RTScheduler();
+//    d->setName("DataTest");
+//    sc->setName("schedulerTest");
+//    sc->d_scheduler.connect(d);
+
+//    ctx->addObject(d);
+//    ctx->addObject(sc);
+
+	if(argc>3)
+	{
+		assist::core::helper::Scheduler::executeAsync([=]{
+			assist::core::helper::TimerScheduler* timeS = assist::core::Context::getRootContext()->internalData().get_or_create<assist::core::helper::TimerScheduler>();
+			timeS->d_ellapsed.setValue(std::stoi(std::string(argv[3])));
+			timeS->d_printLog.setValue(true);
+			timeS->startScheduler();});
+
+	}
+    assist::core::helper::Scheduler::start();
+    std::cout << "End main thread..." << std::endl;
+    return 0;
+}
+
