@@ -12,9 +12,6 @@
 int main(int argc, char* argv[]) {
 //    std::cout << "MAIN THREAD = " << std::this_thread::get_id() << std::endl;
 
-    assist::core::helper::PluginRepository::load_gl_plugins(true);
-    assist::core::helper::PluginRepository::load_qt_plugins(true);
-
     assist::core::Context * ctx = assist::core::Context::getRootContext();
 
     if (argc==1) ;
