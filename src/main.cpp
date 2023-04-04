@@ -15,12 +15,27 @@ int main(int argc, char* argv[]) {
     assist::core::Context * ctx = assist::core::Context::getRootContext();
 
     if (argc==1) ;
-    else if (argc>=2) {
-        if (! assist::core::helper::XmlLoader::loadXML(argv[1],ctx,true)) {
-            std::cerr << "FILE NOT LOADED" << std::endl;
-            return 1;
-        }
-    }
+    else if (argc>=2)
+	{
+        if (assist::core::helper::XmlLoader::loadXML(argv[1],ctx,true))
+		{
+			if (std::filesystem::exists(std::string(argv[1]) + std::string(".view")))
+			{
+				if(! assist::core::helper::XmlLoader::loadView(std::string(argv[1]) + std::string(".view"),
+															   ctx))
+				{
+					std::cerr << "View file not loaded" << std::endl;
+				}
+			}
+			else
+				std::cerr << "View file does not exist" << std::endl;
+		}
+		else
+		{
+			std::cerr << "FILE NOT LOADED" << std::endl;
+			return 1;
+		}
+	}
 	if (argc>2)
 	{
 		if (strcmp("-s", argv[2]))
