@@ -90,9 +90,9 @@ int main(int argc, char* argv[]) {
 
 	}
 
-    assist::core::helper::Scheduler::executeAsync([](){
-        if(assist::core::Context::getRootContext()->empty())
-        {
+    if(argc==1)
+    {
+        assist::core::helper::Scheduler::executeAsync([](){
             auto CTXIn = assist::visual::CustomGUIFactory::getFactory()->createCustomGUI("ContextInspector");
             if(CTXIn)
             {
@@ -112,8 +112,8 @@ int main(int argc, char* argv[]) {
                 if(mainView)
                     mainView->drawGUI(nodeView);
             }
-        }
-    });
+        });
+    }
     assist::core::helper::Scheduler::start();
     std::cout << "End main thread..." << std::endl;
     return 0;
