@@ -5,6 +5,9 @@
 #include <assist/core/visual/MainWindow.h>
 #include <assist/core/visual/ImGuiWindow.h>
 #include <assist/core/visual/FlowView.h>
+#include <assist/core/visual/custom_gui/MainGUI/LeftPane.h>
+#include <assist/core/visual/custom_gui/MainGUI/MainView.h>
+#include <assist/core/visual/NodeView.h>
 //#include <assist/core/qt/gui/MainWindow.h>
 
 #include <assist/core/components/RTScheduler.h>
@@ -57,6 +60,7 @@ int main(int argc, char* argv[]) {
 //    assist::core::Context * fc = assist::core::gui::FlowContext::getGuiContext(ctx);
 
 
+
     auto window_glfw = assist::visual::MainWindow::create<assist::visual::ImGuiMainWindow>("Assist blueprint", true, 25, new assist::visual::FlowView(ctx));
     if (window_glfw==NULL) std::cerr << "Cannot create glfw window" << std::endl;
 
@@ -85,6 +89,31 @@ int main(int argc, char* argv[]) {
 			timeS->startScheduler();});
 
 	}
+
+    assist::core::helper::Scheduler::executeAsync([](){
+        if(assist::core::Context::getRootContext()->empty())
+        {
+            auto CTXIn = assist::visual::CustomGUIFactory::getFactory()->createCustomGUI("ContextInspector");
+            if(CTXIn)
+            {
+                CTXIn->d_name.setValue("Context");
+                assist::visual::CustomGuiContext::getGUIContext()->setGUI(CTXIn);
+                assist::visual::LeftPane * leftPane = assist::core::Context::getRootContext()->internalData().get<assist::visual::LeftPane>();
+                if(leftPane)
+                    leftPane->drawGUI(CTXIn);
+            }
+
+            auto nodeView = assist::visual::CustomGUIFactory::getFactory()->createCustomGUI("NodeView");
+            if(nodeView)
+            {
+                nodeView->d_name.setValue("Node view");
+                assist::visual::CustomGuiContext::getGUIContext()->setGUI(nodeView);
+                assist::visual::MainView * mainView = assist::core::Context::getRootContext()->internalData().get<assist::visual::MainView>();
+                if(mainView)
+                    mainView->drawGUI(nodeView);
+            }
+        }
+    });
     assist::core::helper::Scheduler::start();
     std::cout << "End main thread..." << std::endl;
     return 0;
