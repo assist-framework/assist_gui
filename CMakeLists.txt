@@ -6,6 +6,7 @@ set(CMAKE_CXX_FLAGS -Wl,--no-as-needed)
 add_compile_options(-Wall -Wextra -Wpedantic)
 #set(CMAKE_BUILD_TYPE RelWithDebInfo)
 
+
 find_package( Eigen3 REQUIRED )
 include_directories(${EIGEN3_INCLUDE_DIR})
 
@@ -39,3 +40,4 @@ target_link_libraries(${PROJECT_NAME}
                       )
 
 
+set_target_properties(${PROJECT_NAME} PROPERTIES LINK_FLAGS "-Wl,-rpath,../lib")
