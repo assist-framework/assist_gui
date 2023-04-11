@@ -1,4 +1,3 @@
-#include <thread>
 #include <assist/core/helper/PluginRepository.h>
 #include <assist/core/helper/Scheduler.h>
 #include <assist/core/helper/XmlLoader.h>
@@ -13,8 +12,6 @@
 #include <assist/core/components/RTScheduler.h>
 
 int main(int argc, char* argv[]) {
-//    std::cout << "MAIN THREAD = " << std::this_thread::get_id() << std::endl;
-
     assist::core::Context * ctx = assist::core::Context::getRootContext();
 
     if (argc==1) ;
