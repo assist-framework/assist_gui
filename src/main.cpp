@@ -6,6 +6,10 @@
 #include <assist/core/visual/FlowView.h>
 #include <assist/core/visual/custom_gui/MainGUI/LeftPane.h>
 #include <assist/core/visual/custom_gui/MainGUI/MainView.h>
+
+
+#include <assist/core/visual/custom_gui/CustomGUI/SelectionInsight.h>
+#include <assist/core/visual/custom_gui/CustomGUI/ObjectCreator.h>
 #include <assist/core/visual/NodeView.h>
 //#include <assist/core/qt/gui/MainWindow.h>
 
@@ -108,6 +112,25 @@ int main(int argc, char* argv[]) {
                 assist::visual::MainView * mainView = assist::core::Context::getRootContext()->internalData().get<assist::visual::MainView>();
                 if(mainView)
                     mainView->drawGUI(nodeView);
+            }
+/*SelectionInsight
+  ObjectCreator    */
+            auto SelectionInsight = assist::visual::CustomGUIFactory::getFactory()->createCustomGUI("SelectionInsight");
+            auto ObjectCreator = assist::visual::CustomGUIFactory::getFactory()->createCustomGUI("ObjectCreator");
+			assist::visual::RightPane * rightPane = assist::core::Context::getRootContext()->internalData().get<assist::visual::RightPane>();
+			if(SelectionInsight)
+            {
+				SelectionInsight->d_name.setValue("Selection insight");
+				assist::visual::CustomGuiContext::getGUIContext()->setGUI(SelectionInsight);
+                if(rightPane)
+					rightPane->drawGUI(SelectionInsight);
+            }
+			if(ObjectCreator)
+            {
+				ObjectCreator->d_name.setValue("Object creator");
+				assist::visual::CustomGuiContext::getGUIContext()->setGUI(ObjectCreator);
+                if(rightPane)
+					rightPane->drawGUI(ObjectCreator);
             }
         });
     }
