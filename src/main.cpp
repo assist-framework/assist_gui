@@ -14,6 +14,8 @@
 //#include <assist/core/qt/gui/MainWindow.h>
 
 #include <assist/core/components/RTScheduler.h>
+#include <assist/visual/MainWindow.h>
+#include <GLFW/glfw3.h>
 
 int main(int argc, char* argv[]) {
     assist::core::Context * ctx = assist::core::Context::getRootContext();
@@ -64,6 +66,9 @@ int main(int argc, char* argv[]) {
 
     auto window_glfw = assist::visual::MainWindow::create<assist::visual::ImGuiMainWindow>("Assist blueprint", true, 25, new assist::visual::FlowView(ctx));
     if (window_glfw==NULL) std::cerr << "Cannot create glfw window" << std::endl;
+
+//    auto window_glfw2 = assist::visual::MainWindow::create<assist::visual::ImGuiMainWindow>("Assist blueprint", true, 25, new assist::visual::FlowView(ctx));
+//    if (window_glfw2==NULL) std::cerr << "Cannot create glfw window" << std::endl;
 
 //    auto window_glfw2 = assist::visual::MainWindow::create<assist::visual::ImGuiMainWindow>("Window 2", false, 25 ,new assist::visual::FlowView(ctx));
 //    if (window_glfw2==NULL) std::cerr << "Cannot create glfw window" << std::endl;
