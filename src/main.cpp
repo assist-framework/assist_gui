@@ -1,7 +1,7 @@
 #include <assist/core/helper/PluginRepository.h>
 #include <assist/core/helper/Scheduler.h>
 #include <assist/core/helper/XmlLoader.h>
-#include <assist/core/visual/MainWindow.h>
+#include <assist/visual/MainWindow.h>
 #include <assist/core/visual/ImGuiWindow.h>
 #include <assist/core/visual/FlowView.h>
 #include <assist/core/visual/custom_gui/MainGUI/LeftPane.h>
