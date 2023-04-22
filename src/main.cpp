@@ -62,8 +62,6 @@ int main(int argc, char* argv[]) {
 
 //    assist::core::Context * fc = assist::core::gui::FlowContext::getGuiContext(ctx);
 
-
-
     auto window_glfw = assist::visual::MainWindow::create<assist::visual::ImGuiMainWindow>("Assist blueprint", true, 25, new assist::visual::FlowView(ctx));
     if (window_glfw==NULL) std::cerr << "Cannot create glfw window" << std::endl;
 
