@@ -116,7 +116,7 @@ int main(int argc, char* argv[]) {
 /*SelectionInsight
   ObjectCreator    */
             auto SelectionInsight = assist::visual::CustomGUIFactory::getFactory()->createCustomGUI("SelectionInsight");
-            auto ObjectCreator = assist::visual::CustomGUIFactory::getFactory()->createCustomGUI("ObjectCreator");
+//            auto ObjectCreator = assist::visual::CustomGUIFactory::getFactory()->createCustomGUI("ObjectCreator");
 			assist::visual::RightPane * rightPane = assist::core::Context::getRootContext()->internalData().get<assist::visual::RightPane>();
 			if(SelectionInsight)
             {
@@ -125,13 +125,13 @@ int main(int argc, char* argv[]) {
                 if(rightPane)
 					rightPane->drawGUI(SelectionInsight);
             }
-			if(ObjectCreator)
-            {
-				ObjectCreator->d_name.setValue("Object creator");
-				assist::visual::CustomGuiContext::getGUIContext()->setGUI(ObjectCreator);
-                if(rightPane)
-					rightPane->drawGUI(ObjectCreator);
-            }
+//			if(ObjectCreator)
+//            {
+//				ObjectCreator->d_name.setValue("Object creator");
+//				assist::visual::CustomGuiContext::getGUIContext()->setGUI(ObjectCreator);
+//                if(rightPane)
+//					rightPane->drawGUI(ObjectCreator);
+//            }
         });
     }
 
