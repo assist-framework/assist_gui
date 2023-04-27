@@ -20,14 +20,12 @@ file(GLOB_RECURSE SOURCE_FILES
 find_package(assist_core REQUIRED)
 find_package(assist_glfw REQUIRED)
 find_package(assist_imgui REQUIRED)
-find_package(assist_node-editor REQUIRED)
 
 add_executable(${PROJECT_NAME} ${SOURCE_FILES} ${HEADER_FILES})
 target_link_libraries(${PROJECT_NAME}
                       assist_core
                       assist_glfw
-                      assist_imgui
-                      assist_node-editor)
+                      assist_imgui)
 
 
 set_target_properties(${PROJECT_NAME} PROPERTIES LINK_FLAGS "-Wl,-rpath,../lib")

@@ -6,13 +6,8 @@
 #include <assist/core/visual/FlowView.h>
 #include <assist/core/visual/custom_gui/MainGUI/LeftPane.h>
 #include <assist/core/visual/custom_gui/MainGUI/MainView.h>
-
-
 #include <assist/core/visual/custom_gui/CustomGUI/SelectionInsight.h>
 #include <assist/core/visual/custom_gui/CustomGUI/ObjectCreator.h>
-#include <assist/core/visual/NodeView.h>
-//#include <assist/core/qt/gui/MainWindow.h>
-
 #include <assist/core/components/RTScheduler.h>
 #include <assist/visual/MainWindow.h>
 #include <GLFW/glfw3.h>
@@ -59,6 +54,9 @@ int main(int argc, char* argv[]) {
 			return 1;
 		}
 	}
+
+    assist::core::helper::PluginRepository::auto_load();
+
 
 //    assist::core::Context * fc = assist::core::gui::FlowContext::getGuiContext(ctx);
 
@@ -136,6 +134,8 @@ int main(int argc, char* argv[]) {
             }
         });
     }
+
+
     assist::core::helper::Scheduler::start();
     std::cout << "End main thread..." << std::endl;
     return 0;
