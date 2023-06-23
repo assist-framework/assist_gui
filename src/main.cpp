@@ -3,10 +3,6 @@
 #include <assist/core/helper/XmlLoader.h>
 #include <assist/visual/MainWindow.h>
 #include <assist/core/visual/ImGuiWindow.h>
-#include <assist/core/visual/FlowView.h>
-#include <assist/core/visual/custom_gui/MainGUI/LeftPane.h>
-#include <assist/core/visual/custom_gui/MainGUI/MainView.h>
-#include <assist/core/visual/custom_gui/CustomGUI/SelectionInsight.h>
 #include <assist/core/visual/custom_gui/CustomGUI/ObjectCreator.h>
 #include <assist/core/components/RTScheduler.h>
 #include <assist/visual/MainWindow.h>
@@ -60,7 +56,7 @@ int main(int argc, char* argv[]) {
 
 //    assist::core::Context * fc = assist::core::gui::FlowContext::getGuiContext(ctx);
 
-    auto window_glfw = assist::visual::MainWindow::create<assist::visual::ImGuiMainWindow>("Assist blueprint", true, 25, new assist::visual::FlowView(ctx));
+    auto window_glfw = assist::visual::MainWindow::create<assist::visual::ImGuiMainWindow>("Assist blueprint", true, 25);
     if (window_glfw==NULL) std::cerr << "Cannot create glfw window" << std::endl;
 
 //    auto window_glfw2 = assist::visual::MainWindow::create<assist::visual::ImGuiMainWindow>("Assist blueprint", true, 25, new assist::visual::FlowView(ctx));
@@ -91,6 +87,7 @@ int main(int argc, char* argv[]) {
 //			timeS->startScheduler();});
 //	}
 
+#if 0
     if(argc==1)
     {
         assist::core::helper::Scheduler::executeLater([](){
@@ -134,7 +131,7 @@ int main(int argc, char* argv[]) {
 //            }
         });
     }
-
+#endif
 
     assist::core::helper::Scheduler::start();
     std::cout << "End main thread..." << std::endl;
