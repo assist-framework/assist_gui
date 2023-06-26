@@ -3,7 +3,7 @@
 #include <assist/core/helper/XmlLoader.h>
 #include <assist/visual/MainWindow.h>
 #include <assist/core/visual/ImGuiWindow.h>
-#include <assist/core/visual/custom_gui/CustomGUI/ObjectCreator.h>
+#include <assist/core/visual/custom_gui/CustomGuiContext.h>
 #include <assist/core/components/RTScheduler.h>
 #include <assist/visual/MainWindow.h>
 #include <GLFW/glfw3.h>
@@ -87,51 +87,10 @@ int main(int argc, char* argv[]) {
 //			timeS->startScheduler();});
 //	}
 
-#if 0
     if(argc==1)
     {
-        assist::core::helper::Scheduler::executeLater([](){
-            auto CTXIn = assist::visual::CustomGUIFactory::getFactory()->createCustomGUI("ContextInspector");
-            if(CTXIn)
-            {
-                CTXIn->d_name.setValue("Context");
-                assist::visual::CustomGuiContext::getGUIContext()->setGUI(CTXIn);
-                assist::visual::LeftPane * leftPane = assist::core::Context::getRootContext()->internalData().get<assist::visual::LeftPane>();
-                if(leftPane)
-                    leftPane->drawGUI(CTXIn);
-            }
-
-            auto nodeView = assist::visual::CustomGUIFactory::getFactory()->createCustomGUI("NodeView");
-            if(nodeView)
-            {
-                nodeView->d_name.setValue("Node view");
-                assist::visual::CustomGuiContext::getGUIContext()->setGUI(nodeView);
-                assist::visual::MainView * mainView = assist::core::Context::getRootContext()->internalData().get<assist::visual::MainView>();
-                if(mainView)
-                    mainView->drawGUI(nodeView);
-            }
-/*SelectionInsight
-  ObjectCreator    */
-            auto SelectionInsight = assist::visual::CustomGUIFactory::getFactory()->createCustomGUI("SelectionInsight");
-//            auto ObjectCreator = assist::visual::CustomGUIFactory::getFactory()->createCustomGUI("ObjectCreator");
-			assist::visual::RightPane * rightPane = assist::core::Context::getRootContext()->internalData().get<assist::visual::RightPane>();
-			if(SelectionInsight)
-            {
-				SelectionInsight->d_name.setValue("Selection insight");
-				assist::visual::CustomGuiContext::getGUIContext()->setGUI(SelectionInsight);
-                if(rightPane)
-					rightPane->drawGUI(SelectionInsight);
-            }
-//			if(ObjectCreator)
-//            {
-//				ObjectCreator->d_name.setValue("Object creator");
-//				assist::visual::CustomGuiContext::getGUIContext()->setGUI(ObjectCreator);
-//                if(rightPane)
-//					rightPane->drawGUI(ObjectCreator);
-//            }
-        });
+        assist::core::Context::getRootContext()->internalData().get_or_create<assist::visual::CustomGuiContext>()->setWindow(window_glfw);
     }
-#endif
 
     assist::core::helper::Scheduler::start();
     std::cout << "End main thread..." << std::endl;
