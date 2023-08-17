@@ -14,12 +14,11 @@ int main(int argc, char* argv[]) {
     if (argc==1) ;
     else if (argc>=2)
 	{
-        if (assist::core::helper::XmlLoader::loadXML(argv[1],ctx,true))
+        if (ctx->loadXML(argv[1],true))
 		{
 			if (std::filesystem::exists(std::string(argv[1]) + std::string(".view")))
 			{
-				if(! assist::core::helper::XmlLoader::loadView(std::string(argv[1]) + std::string(".view"),
-															   ctx))
+                if(! ctx->loadView(std::string(argv[1]) + std::string(".view")))
 				{
 					std::cerr << "View file not loaded" << std::endl;
 				}
