@@ -1,12 +1,11 @@
 #include <assist/core/helper/PluginRepository.h>
 #include <assist/core/helper/Scheduler.h>
 #include <assist/core/helper/XmlLoader.h>
-#include <assist/visual/MainWindow.h>
-#include <assist/core/visual/ImGuiWindow.h>
-#include <assist/core/visual/custom_gui/CustomGuiContext.h>
+#include <assist/visual/ImguiWindow.h>
 #include <assist/core/components/RTScheduler.h>
-#include <assist/visual/MainWindow.h>
-#include <GLFW/glfw3.h>
+#include <assist/visual/GlfwBackend.h>
+#include <assist/visual/custom_gui/CustomGUI/MainMenuBar.h>
+#include <assist/visual/custom_gui/CustomGUI/CustomGuiContext.h>
 
 int main(int argc, char* argv[]) {
     assist::core::Context * ctx = assist::core::Context::getRootContext();
@@ -55,8 +54,10 @@ int main(int argc, char* argv[]) {
 
 //    assist::core::Context * fc = assist::core::gui::FlowContext::getGuiContext(ctx);
 
-    auto window_glfw = assist::visual::MainWindow::create<assist::visual::ImGuiMainWindow>("Assist blueprint", true, 25);
+    auto window_glfw = assist::visual::MainWindow::create<assist::visual::ImguiWindow>(assist::visual::GlfwBackend::getBackend(),
+                                                                                       "Assist blueprint", true, 25);
     if (window_glfw==NULL) std::cerr << "Cannot create glfw window" << std::endl;
+    window_glfw->setMenu<assist::visual::MainMenuBar>();
 
 //    auto window_glfw2 = assist::visual::MainWindow::create<assist::visual::ImGuiMainWindow>("Assist blueprint", true, 25, new assist::visual::FlowView(ctx));
 //    if (window_glfw2==NULL) std::cerr << "Cannot create glfw window" << std::endl;
