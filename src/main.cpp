@@ -54,8 +54,7 @@ int main(int argc, char* argv[]) {
 
 //    assist::core::Context * fc = assist::core::gui::FlowContext::getGuiContext(ctx);
 
-    auto window_glfw = assist::visual::MainWindow::create<assist::visual::ImguiWindow>(assist::visual::GlfwBackend::getBackend(),
-                                                                                       "Assist blueprint", true, 25);
+    auto window_glfw = assist::visual::MainWindow::create<assist::visual::ImguiWindow>("Assist blueprint", true, 25);
     if (window_glfw==NULL) std::cerr << "Cannot create glfw window" << std::endl;
     window_glfw->setMenu<assist::visual::MainMenuBar>();
 
