@@ -53,7 +53,7 @@ int main(int argc, char* argv[]) {
     assist::core::helper::PluginRepository::auto_load();
 
     assist::visual::MainWindow::setBackend(assist::visual::GlfwBackend::getBackend());
-    assist::visual::GlfwBackend::getBackend()->setMenu<assist::visual::MainMenuBar>();
+//    assist::visual::GlfwBackend::getBackend()->setMenu<assist::visual::MainMenuBar>();
 
 //    assist::core::Context * fc = assist::core::gui::FlowContext::getGuiContext(ctx);
 
