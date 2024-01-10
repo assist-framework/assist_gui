@@ -5,33 +5,26 @@
 #include <assist/core/components/RTScheduler.h>
 #include <assist/visual/GlfwBackend.h>
 #include <assist/visual/custom_gui/CustomGUI/MainMenuBar.h>
-#include <assist/visual/custom_gui/CustomGUI/CustomGuiContext.h>
 #include <assist/visual/GlfwBackend.h>
 
 int main(int argc, char* argv[]) {
     assist::core::Context * ctx = assist::core::Context::getRootContext();
+    assist::visual::MainWindow::setBackend(assist::visual::GlfwBackend::getBackend());
+
+    auto window_glfw = assist::visual::MainWindow::create<assist::visual::ImguiWindow>("Assist blueprint", 25);
+    if (window_glfw==NULL) std::cerr << "Cannot create glfw window" << std::endl;
+
+    assist::core::helper::PluginRepository::auto_load();
 
     if (argc==1) ;
     else if (argc>=2)
 	{
-        if (ctx->loadXML(argv[1]/*,true*/))
-		{
-			if (std::filesystem::exists(std::string(argv[1]) + std::string(".view")))
-			{
-                if(! ctx->loadView(std::string(argv[1]) + std::string(".view")))
-				{
-					std::cerr << "View file not loaded" << std::endl;
-				}
-			}
-			else
-				std::cerr << "View file does not exist" << std::endl;
-		}
-		else
-		{
-			std::cerr << "FILE NOT LOADED" << std::endl;
-			return 1;
-		}
+        if (! ctx->loadXML(argv[1]/*,true*/)) {
+            std::cerr << "View file does not exist" << std::endl;
+            return 1;
+        }
 	}
+
 	if (argc>2)
 	{
 		if (strcmp("-s", argv[2]))
@@ -50,15 +43,8 @@ int main(int argc, char* argv[]) {
 		}
 	}
 
-    assist::core::helper::PluginRepository::auto_load();
-
-    assist::visual::MainWindow::setBackend(assist::visual::GlfwBackend::getBackend());
 //    assist::visual::GlfwBackend::getBackend()->setMenu<assist::visual::MainMenuBar>();
-
 //    assist::core::Context * fc = assist::core::gui::FlowContext::getGuiContext(ctx);
-
-    auto window_glfw = assist::visual::MainWindow::create<assist::visual::ImguiWindow>("Assist blueprint", 25);
-    if (window_glfw==NULL) std::cerr << "Cannot create glfw window" << std::endl;
 
 //    auto window_glfw2 = assist::visual::MainWindow::create<assist::visual::ImGuiMainWindow>("Assist blueprint", true, 25, new assist::visual::FlowView(ctx));
 //    if (window_glfw2==NULL) std::cerr << "Cannot create glfw window" << std::endl;
@@ -87,11 +73,6 @@ int main(int argc, char* argv[]) {
 //			timeS->d_printLog.setValue(true);
 //			timeS->startScheduler();});
 //	}
-
-//    if(argc==1)
-//    {
-//        assist::core::Context::getRootContext()->internalData().get_or_create<assist::visual::CustomGuiContext>()->setWindow(window_glfw);
-//    }
 
     assist::core::helper::Scheduler::start();
     std::cout << "End main thread..." << std::endl;
