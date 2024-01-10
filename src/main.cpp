@@ -5,7 +5,6 @@
 #include <assist/core/components/RTScheduler.h>
 #include <assist/visual/GlfwBackend.h>
 #include <assist/visual/custom_gui/CustomGUI/MainMenuBar.h>
-#include <assist/visual/custom_gui/CustomGUI/CustomGuiContext.h>
 #include <assist/visual/GlfwBackend.h>
 
 int main(int argc, char* argv[]) {
@@ -87,11 +86,6 @@ int main(int argc, char* argv[]) {
 //			timeS->d_printLog.setValue(true);
 //			timeS->startScheduler();});
 //	}
-
-//    if(argc==1)
-//    {
-//        assist::core::Context::getRootContext()->internalData().get_or_create<assist::visual::CustomGuiContext>()->setWindow(window_glfw);
-//    }
 
     assist::core::helper::Scheduler::start();
     std::cout << "End main thread..." << std::endl;
