@@ -1,10 +1,10 @@
 #include <assist/core/helper/PluginRepository.h>
 #include <assist/core/helper/Scheduler.h>
 #include <assist/core/helper/XmlLoader.h>
-#include <assist/visual/ImguiWindow.h>
+#include <assist/visual/window/ImguiWindow.h>
 #include <assist/core/components/RTScheduler.h>
 #include <assist/visual/GlfwBackend.h>
-#include <assist/visual/custom_gui/CustomGUI/MainMenuBar.h>
+#include <assist/visual/custom_gui/MainMenuBar.h>
 #include <assist/visual/GlfwBackend.h>
 
 int main(int argc, char* argv[]) {
