@@ -20,7 +20,7 @@ int main(int argc, char* argv[]) {
     else if (argc>=2)
 	{
         if (! ctx->loadXML(argv[1]/*,true*/)) {
-            std::cerr << "View file does not exist" << std::endl;
+            std::cerr << "Cannot read flow file" << std::endl;
             return 1;
         }
 	}
