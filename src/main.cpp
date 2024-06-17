@@ -5,7 +5,6 @@
 #include <assist/core/components/RTScheduler.h>
 #include <assist/visual/GlfwBackend.h>
 #include <assist/visual/custom_gui/MainMenuBar.h>
-#include <assist/visual/GlfwBackend.h>
 
 int main(int argc, char* argv[]) {
     assist::core::Context * ctx = assist::core::Context::getRootContext();
