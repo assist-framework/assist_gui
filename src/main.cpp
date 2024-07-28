@@ -8,7 +8,8 @@
 
 int main(int argc, char* argv[]) {
     assist::core::Context * ctx = assist::core::Context::getRootContext();
-    assist::visual::MainWindow::setBackend(assist::visual::GlfwBackend::getBackend());
+    auto backend = assist::core::Context::getRootContext()->internalData().get_or_create<assist::visual::Backend>();
+    backend->setBackend(assist::visual::GlfwBackend::getBackend());
 
     auto window_glfw = assist::visual::MainWindow::create<assist::visual::ImguiWindow>("Assist blueprint", 25);
     if (window_glfw==NULL) std::cerr << "Cannot create glfw window" << std::endl;
