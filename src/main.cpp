@@ -5,6 +5,7 @@
 #include <assist/core/components/RTScheduler.h>
 #include <assist/visual/GlfwBackend.h>
 #include <assist/visual/custom_gui/MainMenuBar.h>
+#include <assist/xml/XMLFactory.h>
 
 int main(int argc, char* argv[]) {
     assist::core::Context * ctx = assist::core::Context::getRootContext();
@@ -19,10 +20,18 @@ int main(int argc, char* argv[]) {
     if (argc==1) ;
     else if (argc>=2)
 	{
-        if (! ctx->loadXML(argv[1]/*,true*/)) {
-            std::cerr << "Cannot read flow file" << std::endl;
+        assist::core::helper::TreeElement::SPtr loaded = assist::xml::XmlLoader::load_document(argv[1]);
+        if (! loaded) {
+            std::cerr << "Cannot read flow file : " << argv[1] << std::endl;
             return 1;
         }
+
+        bool success = assist::xml::XMLFactory::getRoot()->load(assist::core::Context::getRootContext(),
+                                                               typeid(assist::core::Context),
+                                                               loaded);
+
+        if (success)
+            assist::core::helper::FileRepository::setScenePath(argv[1]);
 	}
 
 	if (argc>2)
