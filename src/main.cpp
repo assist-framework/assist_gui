@@ -6,6 +6,7 @@
 #include <assist/visual/GlfwBackend.h>
 #include <assist/visual/custom_gui/MainMenuBar.h>
 #include <assist/xml/XMLFactory.h>
+#include <assist/core/helper/FileRepository.h>
 
 int main(int argc, char* argv[]) {
     assist::core::Context * ctx = assist::core::Context::getRootContext();
@@ -20,6 +21,8 @@ int main(int argc, char* argv[]) {
     if (argc==1) ;
     else if (argc>=2)
 	{
+        assist::core::helper::FileRepository::setScenePath(argv[1]);
+
         assist::core::helper::TreeElement::SPtr loaded = assist::xml::XmlLoader::load_document(argv[1]);
         if (! loaded) {
             std::cerr << "Cannot read flow file : " << argv[1] << std::endl;
@@ -30,8 +33,27 @@ int main(int argc, char* argv[]) {
                                                                typeid(assist::core::Context),
                                                                loaded);
 
-        if (success)
-            assist::core::helper::FileRepository::setScenePath(argv[1]);
+        if (! success) {
+            std::cerr << "Context not loaded" << std::endl;
+            return 1;
+        }
+
+        std::string viewfile;
+        if(assist::core::helper::FileRepository::getParentDirectory(argv[1]) == "") { //if empty, no / at start
+            viewfile = "." + assist::core::helper::FileRepository::fileName(argv[1]) + std::string(".view");
+        } else {
+           viewfile = assist::core::helper::FileRepository::getParentDirectory(argv[1]) + "/." +
+                                  assist::core::helper::FileRepository::fileName(argv[1]) + std::string(".view");
+        }
+
+        assist::core::helper::TreeElement::SPtr loaded_view = assist::xml::XmlLoader::load_document(viewfile);
+        if (loaded_view) {
+            assist::xml::XMLFactory::getRoot()->load(&assist::core::Context::getRootContext()->internalData(),
+                                                     typeid(assist::core::InternalDataContainer),
+                                                     loaded_view);
+        } else {
+            std::cerr << "Cannot read view flow file : " << viewfile << std::endl;
+        }
 	}
 
 	if (argc>2)
