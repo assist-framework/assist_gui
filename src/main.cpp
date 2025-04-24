@@ -8,7 +8,7 @@
 #include <assist/core/helper/FileRepository.h>
 
 int main(int argc, char* argv[]) {
-    assist::core::Context * ctx = assist::core::Context::getRootContext();
+//    assist::core::Context * ctx = assist::core::Context::getRootContext();
     auto backend = assist::core::Context::getRootContext()->internalData().get_or_create<assist::visual::Backend>();
     backend->setBackend(assist::visual::GlfwBackend::getBackend());
 
