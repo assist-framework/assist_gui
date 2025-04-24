@@ -1,6 +1,5 @@
 #include <assist/core/helper/PluginRepository.h>
 #include <assist/core/helper/Scheduler.h>
-#include <assist/core/helper/XmlLoader.h>
 #include <assist/visual/window/ImguiWindow.h>
 #include <assist/core/components/RTScheduler.h>
 #include <assist/visual/GlfwBackend.h>
