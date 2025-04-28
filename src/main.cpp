@@ -47,9 +47,11 @@ int main(int argc, char* argv[]) {
 
         assist::core::helper::TreeElement::SPtr loaded_view = assist::xml::XmlLoader::load_document(viewfile);
         if (loaded_view) {
-            assist::xml::XMLFactory::getRoot()->load(&assist::core::Context::getRootContext()->internalData(),
-                                                     typeid(assist::core::InternalDataContainer),
-                                                     loaded_view);
+            for (auto it=loaded_view->childs().cbegin();it!=loaded_view->childs().cend();it++) {
+                assist::xml::XMLFactory::getRoot()->load(&assist::core::Context::getRootContext()->internalData(),
+                                                         typeid(assist::core::InternalDataContainer),
+                                                         loaded_view);
+            }
         } else {
             std::cerr << "Cannot read view flow file : " << viewfile << std::endl;
         }
