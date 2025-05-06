@@ -6,7 +6,6 @@
 #include <assist/visual/custom_gui/MainMenuBar.h>
 #include <assist/xml/XMLFactory.h>
 #include <assist/core/helper/FileRepository.h>
-#include <assist/xml/XmlCompatibility.h>
 
 int main(int argc, char* argv[]) {
 //    assist::core::Context * ctx = assist::core::Context::getRootContext();
@@ -18,19 +17,6 @@ int main(int argc, char* argv[]) {
 
     assist::core::helper::PluginRepository::auto_load();
 
-    if (argc>2)
-    {
-        if (strcmp("-p", argv[2]) == 0 )
-        {
-            if (argc<=3) {
-                std::cerr << "You asked to load a plugin option -p but did not specify which one." << std::endl;
-                return 1;
-            }
-
-            assist::core::helper::PluginRepository::load_plugin(argv[3]);
-        }
-    }
-
     if (argc==1) ;
     else if (argc>=2)
     {
@@ -41,9 +27,6 @@ int main(int argc, char* argv[]) {
             std::cerr << "Cannot read flow file : " << argv[1] << std::endl;
             return 1;
         }
-
-        std::cout <<"before entering"<<std::endl;
-        assist::xml::CompatibilityFactory::convert_model(loaded);
 
         bool success = assist::xml::XMLFactory::load(assist::core::Context::getRootContext(),loaded);
 
@@ -62,8 +45,6 @@ int main(int argc, char* argv[]) {
 
         assist::core::helper::TreeElement::SPtr loaded_view = assist::xml::XmlLoader::load_document(viewfile);
         if (loaded_view) {
-            assist::xml::CompatibilityFactory::convert_view(loaded_view);
-
             for (auto it=loaded_view->childs().cbegin();it!=loaded_view->childs().cend();it++) {
                 assist::xml::XMLFactory::load(&assist::core::Context::getRootContext()->internalData(),loaded_view);
             }
