@@ -5,8 +5,6 @@
 #include <assist/core/helper/FileRepository.h>
 
 int main(int argc, char* argv[]) {
-    assist::core::helper::PluginRepository::auto_load();
-
     auto window_glfw = assist::visual::MainWindow::create<assist::visual::ImguiWindow>("assist_gui", 25);
     if (window_glfw==NULL) std::cerr << "Cannot create glfw window" << std::endl;
 
