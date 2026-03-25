@@ -1,7 +1,10 @@
 {
-    "/home/hadrien/travail/Assist-dev/assist/applications/assist_gui/src/main.cpp": {
-        "file_timestamp": 1762156571,
-        "include_path": "main.cpp",
-        "module": "assist_gui"
+    "dependencies": "assist_core;assist_glfw;imgui",
+    "module": "assist_gui",
+    "sources": {
+        "/home/hadrien/travail/Assist-dev/assist/applications/assist_gui/src/main.cpp": {
+            "file_timestamp": 1762156571,
+            "include_path": "main.cpp"
+        }
     }
 }
