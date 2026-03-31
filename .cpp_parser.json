@@ -3,7 +3,7 @@
     "module": "assist_gui",
     "sources": {
         "src/main.cpp": {
-            "file_timestamp": 1763160238,
+            "file_hash": "2737f89299608cdf",
             "include_path": "main.cpp"
         }
     }
