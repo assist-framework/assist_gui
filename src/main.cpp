@@ -95,7 +95,7 @@ void save_model(const std::string & filename) {
 
     auto options = assist::core::Context::getRootContext()->internalData().get<AstWriteOptions>();
     if (options->m_write_incremental_model) {
-        root = AstParserRegistry::make_incremental(options->m_loaded_model,root);
+        AstParserRegistry::increment(options->m_loaded_model,root);
     }
 
     //get parser
