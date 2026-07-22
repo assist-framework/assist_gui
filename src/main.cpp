@@ -2,41 +2,41 @@
 #include <assist/core/helper/Scheduler.h>
 #include <assist/visual/window/ImguiWindow.h>
 #include <assist/core/helper/FileRepository.h>
-#include <assist/treeio/TreeIOFactory.h>
-#include <assist/treeio/TreeIOParser.h>
+#include <assist/ast/AstFactory.h>
+#include <assist/ast/AstParser.h>
 #include <iostream>
 #include <fstream>
 
+using namespace assist::ast;
+
 void load_model(const std::string & filename) {
-    auto parser = assist::treeio::TreeIOParserRegistry::getParserByFilename(filename);
+    auto parser = AstParserRegistry::getParserByFilename(filename);
     if (! parser ) {
-        std::cerr << "[LOADER] No loader found for filename " << filename << std::endl;
+        std::cerr << "[AST] No loader found for filename " << filename << std::endl;
         return;
     }
 
     std::ifstream file(filename);
     if (!file) {
-        std::cerr << "[LOADER] File " << filename << " does not exists";
+        std::cerr << "[AST] File " << filename << " does not exists";
         return;
     }
 
-
-    auto root = parser->parse(file);
-
-    if (!root) {
-        std::cerr << "[LOADER] Cannot parse file " << filename << std::endl;
+    auto root = AstRootElement::create();
+    if (! parser->read(file,root.get())) {
+        std::cerr << "[AST] Cannot parse file " << filename << std::endl;
         return;
     }
 
     assist::core::Context::getRootContext()->clear();
     assist::core::helper::FileRepository::setScenePath(filename);
-    if (! assist::treeio::TreeIOLoadFactory::invoke(assist::core::Context::getRootContext(),root.get())) {
-        std::cerr << "[LOADER] Cannot load parsed file" << std::endl;
+    if (! AstLoadFactory::invoke(assist::core::Context::getRootContext(),root.get())) {
+        std::cerr << "[AST] Cannot load parsed file" << std::endl;
         return;
     }
     root->load_connections();
 
-    auto options = assist::core::Context::getRootContext()->internalData().get_or_create<assist::treeio::TreeIOWriteOptions>();
+    auto options = assist::core::Context::getRootContext()->internalData().get_or_create<AstWriteOptions>();
     options->m_loaded_model = root;
 
     //Last pass to initialize the datas
@@ -50,32 +50,31 @@ void load_view(const std::string & scene) {
                            assist::core::helper::FileRepository::fileName(scene) +
                            ".view";
 
-    auto parser = assist::treeio::TreeIOParserRegistry::getParserByFilename(filename);
+    auto parser = AstParserRegistry::getParserByFilename(filename);
     if (! parser ) {
-        std::cerr << "[LOADER] No loader found for filename " << filename << std::endl;
+        std::cerr << "[AST] No loader found for filename " << filename << std::endl;
         return;
     }
 
     std::ifstream file(filename);
     if (!file) {
-        std::cerr << "[LOADER] File " << filename << " does not exists";
+        std::cerr << "[AST] File " << filename << " does not exists";
         return;
     }
 
-    auto root = parser->parse(file);
-
-    if (!root) {
-        std::cerr << "[LOADER] Cannot parse file " << filename << std::endl;
+    auto root = AstInternalDataElement::create();
+    if (! parser->read(file,root.get())) {
+        std::cerr << "[AST] Cannot parse file " << filename << std::endl;
         return;
     }
 
-    if (! assist::treeio::TreeIOLoadFactory::invoke(&assist::core::Context::getRootContext()->internalData(),
-                                                    root.get())) {
-        std::cerr << "[LOADER] Cannot load parsed file" << std::endl;
+    if (! AstLoadFactory::invoke(&assist::core::Context::getRootContext()->internalData(),
+                                 root.get())) {
+        std::cerr << "[AST] Cannot load parsed file" << std::endl;
         return;
     }
 
-    auto options = assist::core::Context::getRootContext()->internalData().get_or_create<assist::treeio::TreeIOWriteOptions>();
+    auto options = assist::core::Context::getRootContext()->internalData().get_or_create<AstWriteOptions>();
     options->m_loaded_view = root;
 
 }
@@ -87,34 +86,34 @@ void load_from_file(const std::string & filename) {
 
 void save_model(const std::string & filename) {
     //gert treeio representation
-    auto root = assist::treeio::RootTreeElement::create("Node");
-    if (! assist::treeio::TreeIOSaveFactory::invoke(assist::core::Context::getRootContext(),
-                                                    root.get())) {
-        std::cerr << "[SAVE] Cannot save to treeio " << std::endl;
+    auto root = AstRootElement::create();
+    if (! AstSaveFactory::invoke(assist::core::Context::getRootContext(),
+                                 root.get())) {
+        std::cerr << "[AST] Cannot save to treeio " << std::endl;
         return;
     }
 
-    auto options = assist::core::Context::getRootContext()->internalData().get<assist::treeio::TreeIOWriteOptions>();
+    auto options = assist::core::Context::getRootContext()->internalData().get<AstWriteOptions>();
     if (options->m_write_incremental_model) {
-        root = assist::treeio::TreeIOParserRegistry::make_incremental(options->m_loaded_model,root);
+        root = AstParserRegistry::make_incremental(options->m_loaded_model,root);
     }
 
     //get parser
-    auto parser_model = assist::treeio::TreeIOParserRegistry::getParserByFilename(filename.c_str());
+    auto parser_model = AstParserRegistry::getParserByFilename(filename.c_str());
     if (! parser_model) {
-        std::cerr << "[SAVE] No loader found for filename " << filename << std::endl;
+        std::cerr << "[AST] No loader found for filename " << filename << std::endl;
         return;
     }
 
     std::ofstream out(filename);
     if (!out) {
-        std::cerr << "[SAVE] Cannot create file " << filename << std::endl;
+        std::cerr << "[AST] Cannot create file " << filename << std::endl;
         return;
     }
 
     //write to file
     if (!parser_model->write(out,root.get())) {
-        std::cerr << "[SAVE] Cannot save to buffer " << std::endl;
+        std::cerr << "[AST] Cannot save to buffer " << std::endl;
         return;
     }
 }
@@ -126,15 +125,15 @@ void save_view(const std::string & scene) {
                            ".view";
 
     //gert treeio representation
-    auto root = assist::treeio::RootTreeElement::create("Node");
-    if (! assist::treeio::TreeIOSaveFactory::invoke(&assist::core::Context::getRootContext()->internalData(),
-                                                    root.get())) {
+    auto root = AstInternalDataElement::create();
+    if (! AstSaveFactory::invoke(&assist::core::Context::getRootContext()->internalData(),
+                                 root.get())) {
         std::cerr << "[SAVE] Cannot save to treeio " << std::endl;
         return;
     }
 
     //get parser
-    auto parser = assist::treeio::TreeIOParserRegistry::getParserByFilename(filename);
+    auto parser =AstParserRegistry::getParserByFilename(filename);
     if (! parser) {
         std::cerr << "[SAVE] No loader found for view filename" << filename << std::endl;
         return;
@@ -162,8 +161,8 @@ int main(int argc, char* argv[]) {
     auto window_glfw = assist::visual::MainWindow::create<assist::visual::ImguiWindow>("assist_gui", 25);
     if (window_glfw==NULL) std::cerr << "Cannot create glfw window" << std::endl;
 
-    assist::treeio::TreeIOParserRegistry::setLoad(&load_from_file);
-    assist::treeio::TreeIOParserRegistry::setSave(&save_to_file);
+    AstParserRegistry::setLoad(&load_from_file);
+    AstParserRegistry::setSave(&save_to_file);
 
     if (argc==1) ;
     else if (argc>=2) load_from_file(argv[1]);
