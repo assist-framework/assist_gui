@@ -4,6 +4,7 @@
 #include <assist/core/helper/FileRepository.h>
 #include <assist/ast/AstFactory.h>
 #include <assist/ast/AstParser.h>
+#include <assist/ast/AstSaveStatus.h>
 #include <iostream>
 #include <fstream>
 
@@ -31,17 +32,12 @@ void load_model(const std::string & filename) {
     assist::core::Context::getRootContext()->clear();
     assist::core::helper::FileRepository::setScenePath(filename);
     if (! AstLoadFactory::invoke(assist::core::Context::getRootContext(),root.get())) {
-        std::cerr << "[AST] Cannot load parsed file" << std::endl;
+        std::cerr << "[AST] Cannot load parsed file : " << filename << std::endl;
         return;
     }
-    root->load_connections();
 
     auto options = assist::core::Context::getRootContext()->internalData().get_or_create<AstWriteOptions>();
     options->m_loaded_model = root;
-
-    //Last pass to initialize the datas
-    // initializeDataFromXML(rootElement);
-    assist::core::Context::getRootContext()->initContext();
 }
 
 void load_view(const std::string & scene) {
@@ -62,7 +58,7 @@ void load_view(const std::string & scene) {
         return;
     }
 
-    auto root = AstInternalDataElement::create();
+    auto root = AstInternalDataContainer::create();
     if (! parser->read(file,root.get())) {
         std::cerr << "[AST] Cannot parse file " << filename << std::endl;
         return;
@@ -73,10 +69,6 @@ void load_view(const std::string & scene) {
         std::cerr << "[AST] Cannot load parsed file" << std::endl;
         return;
     }
-
-    auto options = assist::core::Context::getRootContext()->internalData().get_or_create<AstWriteOptions>();
-    options->m_loaded_view = root;
-
 }
 
 void load_from_file(const std::string & filename) {
@@ -107,7 +99,7 @@ void save_model(const std::string & filename) {
 
     std::ofstream out(filename);
     if (!out) {
-        std::cerr << "[AST] Cannot create file " << filename << std::endl;
+        std::cerr << "[AST] Cannot create file :" << filename << std::endl;
         return;
     }
 
@@ -125,7 +117,7 @@ void save_view(const std::string & scene) {
                            ".view";
 
     //gert treeio representation
-    auto root = AstInternalDataElement::create();
+    auto root = AstInternalDataContainer::create();
     if (! AstSaveFactory::invoke(&assist::core::Context::getRootContext()->internalData(),
                                  root.get())) {
         std::cerr << "[SAVE] Cannot save to treeio " << std::endl;
@@ -141,7 +133,7 @@ void save_view(const std::string & scene) {
 
     std::ofstream out(filename);
     if (!out) {
-        std::cerr << "[SAVE] Cannot create file" << filename << std::endl;
+        std::cerr << "[SAVE] Cannot create file : " << filename << std::endl;
         return;
     }
 
