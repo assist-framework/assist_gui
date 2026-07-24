@@ -77,11 +77,10 @@ void load_from_file(const std::string & filename) {
 }
 
 void save_model(const std::string & filename) {
-    //gert treeio representation
     auto root = AstRootElement::create();
     if (! AstSaveFactory::invoke(assist::core::Context::getRootContext(),
                                  root.get())) {
-        std::cerr << "[AST] Cannot save to treeio " << std::endl;
+        std::cerr << "[AST] Cannot save to ast " << std::endl;
         return;
     }
 
@@ -116,11 +115,10 @@ void save_view(const std::string & scene) {
                            assist::core::helper::FileRepository::fileName(scene) +
                            ".view";
 
-    //gert treeio representation
     auto root = AstInternalDataContainer::create();
     if (! AstSaveFactory::invoke(&assist::core::Context::getRootContext()->internalData(),
                                  root.get())) {
-        std::cerr << "[SAVE] Cannot save to treeio " << std::endl;
+        std::cerr << "[SAVE] Cannot save to ast " << std::endl;
         return;
     }
 
