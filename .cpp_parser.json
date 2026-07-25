@@ -3,7 +3,7 @@
     "module": "assist_gui",
     "sources": {
         "src/main.cpp": {
-            "file_hash": "72e64918955308a3",
+            "file_hash": "ed2bc75efc1c8ced",
             "include_path": "main.cpp"
         }
     }

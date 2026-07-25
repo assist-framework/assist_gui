@@ -69,6 +69,9 @@ void load_view(const std::string & scene) {
         std::cerr << "[AST] Cannot load parsed file" << std::endl;
         return;
     }
+
+    auto options = assist::core::Context::getRootContext()->internalData().get_or_create<AstWriteOptions>();
+    options->m_loaded_view = root;
 }
 
 void load_from_file(const std::string & filename) {
