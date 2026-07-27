@@ -43,7 +43,7 @@ void load_model(const std::string & filename) {
 void load_view(const std::string & scene) {
     std::string filename = assist::core::helper::FileRepository::getParentDirectory(scene) +
                            "/." +
-                           assist::core::helper::FileRepository::fileName(scene) +
+                           assist::core::helper::FileRepository::fileName_NoExt(scene) +
                            ".view";
 
     auto parser = AstParserRegistry::getParserByFilename(filename);
@@ -121,7 +121,7 @@ void save_model(const std::string & filename) {
 void save_view(const std::string & scene) {
     std::string filename = assist::core::helper::FileRepository::getParentDirectory(scene) +
                            "/." +
-                           assist::core::helper::FileRepository::fileName(scene) +
+                           assist::core::helper::FileRepository::fileName_NoExt(scene) +
                            ".view";
 
     auto root = AstInternalDataContainer::create();
