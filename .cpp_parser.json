@@ -1,9 +1,9 @@
 {
-    "dependencies": "assist_core;assist_glfw;assist_treeio;imgui",
+    "dependencies": "assist_core;assist_glfw;assist_ast;imgui",
     "module": "assist_gui",
     "sources": {
         "src/main.cpp": {
-            "file_hash": "2829ab62edf760a6",
+            "file_hash": "7ad08c3bc1a8f91d",
             "include_path": "main.cpp"
         }
     }
