@@ -87,9 +87,13 @@ void save_model(const std::string & filename) {
         return;
     }
 
+    auto root_to_save = root.get();
+    AstRootElement::SPtr res_incremental = NULL;
+
     auto options = assist::core::Context::getRootContext()->internalData().get<AstWriteOptions>();
     if (options->m_write_incremental_model) {
-        AstParserRegistry::increment(options->m_loaded_model,root);
+        res_incremental = AstParserRegistry::increment(options->m_loaded_model,root);
+        root_to_save = res_incremental.get();
     }
 
     //get parser
@@ -106,10 +110,12 @@ void save_model(const std::string & filename) {
     }
 
     //write to file
-    if (!parser_model->write(out,root.get())) {
+    if (!parser_model->write(out,root_to_save)) {
         std::cerr << "[AST] Cannot save to buffer " << std::endl;
         return;
     }
+
+    std::cout << "[AST] Model saved in " << filename << std::endl;
 }
 
 void save_view(const std::string & scene) {
