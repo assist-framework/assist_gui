@@ -29,14 +29,14 @@ void load_model(const std::string & filename) {
         return;
     }
 
-    assist::core::Context::getRootContext()->clear();
+    assist::core::RootContext::getRootContext()->clear();
     assist::core::helper::FileRepository::setScenePath(filename);
-    if (! AstLoadFactory::invoke(assist::core::Context::getRootContext(),root.get())) {
+    if (! AstLoadFactory::invoke(assist::core::RootContext::getRootContext(),root.get())) {
         std::cerr << "[AST] Cannot load parsed file : " << filename << std::endl;
         return;
     }
 
-    auto options = assist::core::Context::getRootContext()->internalData().get_or_create<AstWriteOptions>();
+    auto options = assist::core::RootContext::getRootContext()->internalData().get_or_create<AstWriteOptions>();
     options->m_loaded_model = root;
 }
 
@@ -64,13 +64,13 @@ void load_view(const std::string & scene) {
         return;
     }
 
-    if (! AstLoadFactory::invoke(&assist::core::Context::getRootContext()->internalData(),
+    if (! AstLoadFactory::invoke(&assist::core::RootContext::getRootContext()->internalData(),
                                  root.get())) {
         std::cerr << "[AST] Cannot load parsed file" << std::endl;
         return;
     }
 
-    auto options = assist::core::Context::getRootContext()->internalData().get_or_create<AstWriteOptions>();
+    auto options = assist::core::RootContext::getRootContext()->internalData().get_or_create<AstWriteOptions>();
     options->m_loaded_view = root;
 }
 
@@ -81,7 +81,7 @@ void load_from_file(const std::string & filename) {
 
 void save_model(const std::string & filename) {
     auto root = AstRootElement::create();
-    if (! AstSaveFactory::invoke(assist::core::Context::getRootContext(),
+    if (! AstSaveFactory::invoke(assist::core::RootContext::getRootContext(),
                                  root.get())) {
         std::cerr << "[AST] Cannot save to ast " << std::endl;
         return;
@@ -90,7 +90,7 @@ void save_model(const std::string & filename) {
     auto root_to_save = root.get();
     AstRootElement::SPtr res_incremental = NULL;
 
-    auto options = assist::core::Context::getRootContext()->internalData().get<AstWriteOptions>();
+    auto options = assist::core::RootContext::getRootContext()->internalData().get<AstWriteOptions>();
     if (options->m_write_incremental_model) {
         res_incremental = AstParserRegistry::increment(options->m_loaded_model,root);
         root_to_save = res_incremental.get();
@@ -125,7 +125,7 @@ void save_view(const std::string & scene) {
                            ".view";
 
     auto root = AstInternalDataContainer::create();
-    if (! AstSaveFactory::invoke(&assist::core::Context::getRootContext()->internalData(),
+    if (! AstSaveFactory::invoke(&assist::core::RootContext::getRootContext()->internalData(),
                                  root.get())) {
         std::cerr << "[SAVE] Cannot save to ast " << std::endl;
         return;
