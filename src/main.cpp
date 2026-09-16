@@ -24,13 +24,13 @@ void load_model(const std::string & filename) {
     }
 
     auto root = AstRootElement::create();
+    assist::core::helper::FileRepository::setScenePath(filename);
     if (! parser->read(file,root.get())) {
         std::cerr << "[AST] Cannot parse file " << filename << std::endl;
         return;
     }
 
     assist::core::RootContext::getRootContext()->clear();
-    assist::core::helper::FileRepository::setScenePath(filename);
     if (! AstLoadFactory::invoke(assist::core::RootContext::getRootContext(),root.get())) {
         std::cerr << "[AST] Cannot load parsed file : " << filename << std::endl;
         return;
@@ -100,18 +100,28 @@ void save_model(const std::string & filename) {
     auto parser_model = AstParserRegistry::getParserByFilename(filename.c_str());
     if (! parser_model) {
         std::cerr << "[AST] No loader found for filename " << filename << std::endl;
+        // return;
+    }
+
+    std::ostringstream buffer;
+
+    // Generate content first
+    if (!parser_model->write(buffer, root_to_save)) {
+        std::cerr << "[AST] Cannot generate file content" << std::endl;
         return;
     }
 
+    // Only touch the file if serialization succeeded
     std::ofstream out(filename);
     if (!out) {
-        std::cerr << "[AST] Cannot create file :" << filename << std::endl;
+        std::cerr << "[AST] Cannot create file: " << filename << std::endl;
         return;
     }
 
-    //write to file
-    if (!parser_model->write(out,root_to_save)) {
-        std::cerr << "[AST] Cannot save to buffer " << std::endl;
+    out << buffer.str();
+
+    if (!out) {
+        std::cerr << "[AST] Cannot write file: " << filename << std::endl;
         return;
     }
 
@@ -138,15 +148,25 @@ void save_view(const std::string & scene) {
         return;
     }
 
+    std::ostringstream buffer;
+
+    // First serialize to memory
+    if (!parser->write(buffer, root.get())) {
+        std::cerr << "[SAVE] Cannot save view to buffer" << std::endl;
+        return;
+    }
+
+    // Only create/overwrite the file if serialization succeeded
     std::ofstream out(filename);
     if (!out) {
         std::cerr << "[SAVE] Cannot create file : " << filename << std::endl;
         return;
     }
 
-    //write to file
-    if (!parser->write(out,root.get())) {
-        std::cerr << "[SAVE] Cannot save view to buffer" << std::endl;
+    out << buffer.str();
+
+    if (!out) {
+        std::cerr << "[SAVE] Cannot write file : " << filename << std::endl;
         return;
     }
 }
