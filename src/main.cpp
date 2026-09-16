@@ -23,14 +23,17 @@ void load_model(const std::string & filename) {
         return;
     }
 
-    auto root = AstRootElement::create();
+    //Some loader (sofa) load the file from scene path and instantiate components directly in the read function
+    //clear and set scene must be done before
+    assist::core::RootContext::getRootContext()->clear();
     assist::core::helper::FileRepository::setScenePath(filename);
+
+    auto root = AstRootElement::create();
     if (! parser->read(file,root.get())) {
         std::cerr << "[AST] Cannot parse file " << filename << std::endl;
         return;
     }
 
-    assist::core::RootContext::getRootContext()->clear();
     if (! AstLoadFactory::invoke(assist::core::RootContext::getRootContext(),root.get())) {
         std::cerr << "[AST] Cannot load parsed file : " << filename << std::endl;
         return;
