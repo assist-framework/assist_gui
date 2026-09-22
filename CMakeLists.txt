@@ -2,8 +2,6 @@ cmake_minimum_required(VERSION 3.10)
 project(assist_gui)
 
 set(CMAKE_CXX_STANDARD 20)
-set(CMAKE_CXX_FLAGS -Wl,--no-as-needed)
-add_compile_options(-Wall -Wextra -Wpedantic)
 
 include_directories(src/)
 
