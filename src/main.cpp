@@ -19,7 +19,7 @@ void load_model(const std::string & filename) {
 
     std::ifstream file(filename);
     if (!file) {
-        std::cerr << "[AST] File " << filename << " does not exists";
+        std::cout << "[AST Warning] File " << filename << " does not exists" << std::endl;;
         return;
     }
 
