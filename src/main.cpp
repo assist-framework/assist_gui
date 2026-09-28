@@ -186,11 +186,21 @@ int main(int argc, char* argv[]) {
     AstParserRegistry::setLoad(&load_from_file);
     AstParserRegistry::setSave(&save_to_file);
 
-    if (argc==1) ;
-    else if (argc>=2) load_from_file(argv[1]);
+    std::string scene;
+    for (int i = 1; i < argc; ++i) {
+        if (std::string(argv[i]) == "-load") {
+            if (++i >= argc) {
+                std::cerr << "Missing plugin name after -load" << std::endl;
+                return 1;
+            }
+            assist::core::helper::PluginRepository::load_plugin(argv[i]);
+        } else {
+            scene = argv[i];
+        }
+    }
+    if (!scene.empty()) load_from_file(scene);
 
     assist::core::helper::Scheduler::start();
     std::cout << "End main thread..." << std::endl;
     return 0;
 }
-
