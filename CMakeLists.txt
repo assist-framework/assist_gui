@@ -30,4 +30,4 @@ target_link_libraries(${PROJECT_NAME}
                       imgui
 )
 
-set_target_properties(${PROJECT_NAME} PROPERTIES LINK_FLAGS "-Wl,-rpath,../lib")
+# Runtime library lookup is provided globally by assist.cmake.
