@@ -30,6 +30,7 @@ void loadModel(const std::string & filename)
 
     core::RootContext::getRootContext()->clear();
     core::helper::FileRepository::setScenePath(filename);
+    core::helper::FileRepository::setSceneDescription({});
 
     auto root = AstRootElement::create();
     if (!parser->read(file, root.get())) {
@@ -44,6 +45,7 @@ void loadModel(const std::string & filename)
 
     auto options = core::RootContext::getRootContext()->internalData().get_or_create<AstWriteOptions>();
     options->m_loaded_model = root;
+    core::helper::FileRepository::setSceneDescription(root->getDescription());
 }
 
 void loadView(const std::string & scene)
@@ -97,6 +99,8 @@ bool saveModel(const std::string & filename)
     }
 
     auto root = AstRootElement::create();
+    // Preserve the active scene's preamble even when generating a fresh AST.
+    root->setDescription(core::helper::FileRepository::getSceneDescription());
     if (!AstSaveFactory::invoke(core::RootContext::getRootContext(), root.get())) {
         std::cerr << "[AST] Cannot save model to AST" << std::endl;
         return false;
