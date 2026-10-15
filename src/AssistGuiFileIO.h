@@ -4,7 +4,7 @@
 
 namespace assist::app::gui {
 
-void loadModel(const std::string & filename);
+bool loadModel(const std::string & filename);
 void loadView(const std::string & scene);
 void loadFromFile(const std::string & filename);
 

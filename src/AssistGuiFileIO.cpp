@@ -7,45 +7,49 @@
 #include <assist/core/model/Context.h>
 
 #include <fstream>
+#include <filesystem>
 #include <iostream>
 #include <sstream>
 
 namespace assist::app::gui {
 
 using namespace assist::ast;
+static bool s_modelLoadValid = true;
 
-void loadModel(const std::string & filename)
+bool loadModel(const std::string & filename)
 {
     auto parser = AstParserRegistry::getParserByFilename(filename);
     if (!parser) {
         std::cerr << "[AST] No loader found for filename " << filename << std::endl;
-        return;
+        return false;
     }
 
     std::ifstream file(filename);
     if (!file) {
         std::cout << "[AST Warning] File " << filename << " does not exist" << std::endl;
-        return;
+        return false;
+    }
+
+    auto root = AstRootElement::create();
+    if (!parser->read(file, root.get())) {
+        std::cerr << "[AST] Cannot parse file " << filename << std::endl;
+        return false;
     }
 
     core::RootContext::getRootContext()->clear();
     core::helper::FileRepository::setScenePath(filename);
     core::helper::FileRepository::setSceneDescription({});
-
-    auto root = AstRootElement::create();
-    if (!parser->read(file, root.get())) {
-        std::cerr << "[AST] Cannot parse file " << filename << std::endl;
-        return;
-    }
-
+    s_modelLoadValid = false;
     if (!AstLoadFactory::invoke(core::RootContext::getRootContext(), root.get())) {
         std::cerr << "[AST] Cannot load parsed file: " << filename << std::endl;
-        return;
+        return false;
     }
 
     auto options = core::RootContext::getRootContext()->internalData().get_or_create<AstWriteOptions>();
     options->m_loaded_model = root;
     core::helper::FileRepository::setSceneDescription(root->getDescription());
+    s_modelLoadValid = true;
+    return true;
 }
 
 void loadView(const std::string & scene)
@@ -87,12 +91,15 @@ void loadFromFile(const std::string & filename)
 {
     if (filename.empty())
         return;
-    loadModel(filename);
-    loadView(filename);
+    if (loadModel(filename)) loadView(filename);
 }
 
 bool saveModel(const std::string & filename)
 {
+    if (!s_modelLoadValid) {
+        std::cerr << "[AST] Refusing to save a partially loaded model" << std::endl;
+        return false;
+    }
     if (filename.empty()) {
         std::cerr << "[AST] Cannot save model without a filename" << std::endl;
         return false;
@@ -128,15 +135,50 @@ bool saveModel(const std::string & filename)
         return false;
     }
 
-    std::ofstream out(filename);
-    if (!out) {
-        std::cerr << "[AST] Cannot create file: " << filename << std::endl;
+    // A no-op save must not rewrite the user's comments, XML formatting or
+    // unknown attributes merely because the AST writer formats them differently.
+    std::string output = buffer.str();
+    if (options && options->m_loaded_model) {
+        std::ostringstream original;
+        if (parser->write(original, options->m_loaded_model.get()) && original.str() == buffer.str()) {
+            const auto source = core::helper::FileRepository::getScenePath();
+            if (std::filesystem::path(filename) == std::filesystem::path(source)) {
+                std::cout << "[AST] Model unchanged; original file preserved" << std::endl;
+                return true;
+            }
+            std::ifstream in(source, std::ios::binary);
+            if (in) {
+                std::ostringstream originalBytes;
+                originalBytes << in.rdbuf();
+                output = originalBytes.str();
+            }
+        }
+    }
+
+    auto verification = AstRootElement::create();
+    std::istringstream generated(output);
+    if (!parser->read(generated, verification.get())) {
+        std::cerr << "[AST] Generated model cannot be parsed; original file preserved" << std::endl;
         return false;
     }
 
-    out << buffer.str();
-    if (!out) {
-        std::cerr << "[AST] Cannot write file: " << filename << std::endl;
+    const std::filesystem::path target(filename);
+    const std::filesystem::path staging = target.string() + ".assist-save-tmp";
+    {
+        std::ofstream out(staging, std::ios::binary | std::ios::trunc);
+        if (!out || !(out << output) || !out.flush()) {
+            std::cerr << "[AST] Cannot write temporary file: " << staging << std::endl;
+            std::error_code ignored;
+            std::filesystem::remove(staging, ignored);
+            return false;
+        }
+    }
+
+    std::error_code error;
+    std::filesystem::rename(staging, target, error);
+    if (error) {
+        std::filesystem::remove(staging);
+        std::cerr << "[AST] Cannot replace model file: " << error.message() << std::endl;
         return false;
     }
 
