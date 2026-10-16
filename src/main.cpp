@@ -4,29 +4,74 @@
 #include <assist/core/helper/Scheduler.h>
 #include <assist/visual/window/ImguiWindow.h>
 #include <assist/visual/custom_gui/MainMenuBar.h>
+#include <assist/visual/GlfwBackend.h>
 #include <assist/ast/AstParser.h>
 #include <assist/ast/AstPluginMetadata.h>
 
+#include <cstdlib>
 #include <iostream>
+#include <memory>
 #include <string>
+
+#if !defined(_WIN32)
+#include <cerrno>
+#include <fcntl.h>
+#include <sys/socket.h>
+#include <unistd.h>
+
+namespace {
+// The parent forks this executable with a connected socket, but no GUI.
+// Both GUI creation and view-data restoration happen only after Open GUI.
+struct ForkGuiState {
+    int fd = -1;
+    std::string scene;
+    assist::visual::ImguiWindow* window = nullptr;
+    bool viewLoaded = false;
+};
+
+void reportForkGuiState(int fd, char state) {
+    (void)::send(fd, &state, 1, MSG_NOSIGNAL | MSG_DONTWAIT);
+}
+
+int forkControlFd() {
+    const char* value = std::getenv("ASSIST_FORK_CONTROL_FD");
+    if (!value || !*value) return -1;
+    char* end = nullptr;
+    const long fd = std::strtol(value, &end, 10);
+    return end && *end == '\0' && fd >= 3 && fd <= 1024 &&
+                   ::fcntl(static_cast<int>(fd), F_GETFD) >= 0
+        ? static_cast<int>(fd) : -1;
+}
+} // namespace
+#endif
 
 int main(int argc, char* argv[])
 {
-    auto window_glfw = assist::visual::MainWindow::create<assist::visual::ImguiWindow>("assist_gui", 25);
-    if (window_glfw == nullptr)
-        std::cerr << "Cannot create glfw window" << std::endl;
+    int controlFd = -1;
+    bool controlled = false;
+#if !defined(_WIN32)
+    controlFd = forkControlFd();
+    controlled = controlFd >= 0;
+#endif
+
+    if (controlled) {
+        // Closing the last visible window must not stop the running model.
+        assist::visual::GlfwBackend::setClosePolicy(assist::visual::CLOSE_APP_NEVER);
+    } else {
+        auto* window = assist::visual::MainWindow::create<assist::visual::ImguiWindow>(
+            "assist_gui", 25);
+        if (!window)
+            std::cerr << "Cannot create glfw window" << std::endl;
+    }
 
     assist::ast::AstParserRegistry::setLoad(&assist::app::gui::loadFromFile);
     assist::ast::AstParserRegistry::setSave(&assist::app::gui::saveToFile);
 
-    // File/Open/Save/Save As belong to the always-loaded ImGui shell. Their
-    // parser implementation remains AST-owned and is discovered lazily from
-    // manifests when a filename extension is actually selected.
-    auto & fileActions = assist::visual::MenuBar::fileActions();
-    fileActions.open = [](const std::string & filename) {
+    auto& fileActions = assist::visual::MenuBar::fileActions();
+    fileActions.open = [](const std::string& filename) {
         assist::ast::AstParserRegistry::load(filename);
     };
-    fileActions.save = [](const std::string & filename) {
+    fileActions.save = [](const std::string& filename) {
         assist::ast::AstParserRegistry::save(filename);
     };
     fileActions.extensions = []() {
@@ -34,20 +79,94 @@ int main(int argc, char* argv[])
     };
 
     std::string scene;
+    double stopMillis = 0.0;
     for (int i = 1; i < argc; ++i) {
-        if (std::string(argv[i]) == "-load") {
+        const std::string argument(argv[i]);
+        if (argument == "-load") {
             if (++i >= argc) {
                 std::cerr << "Missing plugin name after -load" << std::endl;
                 return 1;
             }
             assist::core::helper::PluginRepository::load_plugin(argv[i]);
+        } else if (controlled && argument == "-timer") {
+            // assist_main accepts this option; its timer scheduler is currently disabled.
+            if (++i >= argc) {
+                std::cerr << "Missing value after -timer" << std::endl;
+                return 1;
+            }
+        } else if (controlled && argument == "-stop") {
+            if (++i >= argc) {
+                std::cerr << "Missing value after -stop" << std::endl;
+                return 1;
+            }
+            stopMillis = std::stod(argv[i]);
+        } else if (controlled && argument == "-plugin") {
+            // Informational assist_main switch; keep the child scene argument intact.
         } else {
-            scene = argv[i];
+            scene = argument;
         }
     }
 
-    if (!scene.empty())
-        assist::app::gui::loadFromFile(scene);
+    if (!scene.empty()) {
+        if (controlled)
+            assist::app::gui::loadModel(scene); // No .view or GUI interfaces yet.
+        else
+            assist::app::gui::loadFromFile(scene);
+    }
+
+#if !defined(_WIN32)
+    if (controlled) {
+        // Do not retain this socket in any subprocess launched by this child.
+        ::fcntl(controlFd, F_SETFD, FD_CLOEXEC);
+        auto state = std::make_shared<ForkGuiState>();
+        state->fd = controlFd;
+        state->scene = scene;
+
+        const auto openGui = [state]() {
+            if (state->window &&
+                assist::visual::GlfwBackend::getAllWindows().contains(state->window))
+                return;
+            auto* window = assist::visual::MainWindow::create<assist::visual::ImguiWindow>(
+                "assist_gui", 25);
+            if (!window) {
+                reportForkGuiState(state->fd, 'E');
+                return;
+            }
+            state->window = window;
+            if (!state->viewLoaded && !state->scene.empty()) {
+                assist::app::gui::loadView(state->scene);
+                state->viewLoaded = true;
+            }
+            reportForkGuiState(state->fd, 'O');
+        };
+
+        assist::core::helper::Scheduler::addScheduler(
+            state.get(), "Fork GUI control", [state, openGui]() {
+                if (state->window &&
+                    !assist::visual::GlfwBackend::getAllWindows().contains(state->window)) {
+                    state->window = nullptr;
+                    reportForkGuiState(state->fd, 'C');
+                }
+                char command;
+                while (::recv(state->fd, &command, 1, MSG_DONTWAIT) == 1) {
+                    if (command == 'O') openGui();
+                }
+            }, 50);
+
+        const char* visible = std::getenv("ASSIST_FORK_GUI_ON_START");
+        if (visible && std::string(visible) == "1")
+            openGui();
+        else
+            reportForkGuiState(controlFd, 'C');
+    }
+#endif
+
+    if (stopMillis > 0.0) {
+        assist::core::helper::Scheduler::addScheduler(
+            &stopMillis, "stop", []() {
+                assist::core::helper::Scheduler::stop();
+            }, stopMillis);
+    }
 
     assist::core::helper::Scheduler::start();
     std::cout << "End main thread..." << std::endl;
