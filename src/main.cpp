@@ -8,6 +8,8 @@
 #include <assist/ast/AstParser.h>
 #include <assist/ast/AstPluginMetadata.h>
 
+#include <chrono>
+#include <cstdio>
 #include <cstdlib>
 #include <iostream>
 #include <memory>
@@ -17,7 +19,11 @@
 #include <cerrno>
 #include <fcntl.h>
 #include <sys/socket.h>
+#include <signal.h>
 #include <unistd.h>
+#if defined(__linux__)
+#include <sys/prctl.h>
+#endif
 
 namespace {
 // The parent forks this executable with a connected socket, but no GUI.
@@ -27,6 +33,7 @@ struct ForkGuiState {
     std::string scene;
     assist::visual::ImguiWindow* window = nullptr;
     bool viewLoaded = false;
+    std::chrono::steady_clock::time_point lastFpsReport = std::chrono::steady_clock::now();
 };
 
 void reportForkGuiState(int fd, char state) {
@@ -52,6 +59,21 @@ int main(int argc, char* argv[])
 #if !defined(_WIN32)
     controlFd = forkControlFd();
     controlled = controlFd >= 0;
+    if (controlled) {
+#if defined(__linux__)
+        // Linux notifies this child if its controlling parent dies without
+        // executing the normal ForkController shutdown sequence.
+        const char* expected = std::getenv("ASSIST_FORK_PARENT_PID");
+        const pid_t parent = expected ? static_cast<pid_t>(std::strtol(expected, nullptr, 10)) : -1;
+        if (::prctl(PR_SET_PDEATHSIG, SIGTERM) != 0 || parent <= 1 ||
+            ::getppid() != parent)
+            return 1;
+#endif
+        // Redirected streams are pipes, not terminals. Flush C stdio by line
+        // so the parent can display child output while the simulation runs.
+        std::setvbuf(stdout, nullptr, _IOLBF, 0);
+        std::setvbuf(stderr, nullptr, _IONBF, 0);
+    }
 #endif
 
     if (controlled) {
@@ -142,14 +164,35 @@ int main(int argc, char* argv[])
 
         assist::core::helper::Scheduler::addScheduler(
             state.get(), "Fork GUI control", [state, openGui]() {
+                // Report the actual scheduler loop frequency; no core change or
+                // dependency on whether this child currently shows a GUI.
+                const auto now = std::chrono::steady_clock::now();
+                if (now - state->lastFpsReport >= std::chrono::seconds(1)) {
+                    const auto message = std::string("F") +
+                        std::to_string(assist::core::helper::Scheduler::getFPS()) + "\n";
+                    (void)::send(state->fd, message.data(), message.size(),
+                                 MSG_NOSIGNAL | MSG_DONTWAIT);
+                    state->lastFpsReport = now;
+                }
                 if (state->window &&
                     !assist::visual::GlfwBackend::getAllWindows().contains(state->window)) {
                     state->window = nullptr;
                     reportForkGuiState(state->fd, 'C');
                 }
                 char command;
-                while (::recv(state->fd, &command, 1, MSG_DONTWAIT) == 1) {
-                    if (command == 'O') openGui();
+                for (;;) {
+                    const ssize_t received = ::recv(state->fd, &command, 1, MSG_DONTWAIT);
+                    if (received == 1) {
+                        if (command == 'O') openGui();
+                    } else if (received == 0 ||
+                               (received < 0 && errno != EAGAIN &&
+                                errno != EWOULDBLOCK && errno != EINTR)) {
+                        // An unexpected parent exit closes the control socket.
+                        assist::core::helper::Scheduler::stop();
+                        break;
+                    } else {
+                        break;
+                    }
                 }
             }, 50);
 
