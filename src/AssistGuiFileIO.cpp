@@ -135,13 +135,17 @@ bool saveModel(const std::string & filename)
         return false;
     }
 
-    // A no-op save must not rewrite the user's comments, XML formatting or
-    // unknown attributes merely because the AST writer formats them differently.
+    // Byte-for-byte preservation is valid only when the output is in the
+    // SAME format as the loaded model.  When saving .flow -> .ts, comparing
+    // both ASTs through the *target* parser can yield equality even though
+    // copying the .flow source would produce an invalid .ts file.
     std::string output = buffer.str();
-    if (options && options->m_loaded_model) {
+    const auto source = core::helper::FileRepository::getScenePath();
+    const bool sameFormat = !source.empty() &&
+        std::filesystem::path(source).extension() == std::filesystem::path(filename).extension();
+    if (sameFormat && options && options->m_loaded_model) {
         std::ostringstream original;
         if (parser->write(original, options->m_loaded_model.get()) && original.str() == buffer.str()) {
-            const auto source = core::helper::FileRepository::getScenePath();
             if (std::filesystem::path(filename) == std::filesystem::path(source)) {
                 std::cout << "[AST] Model unchanged; original file preserved" << std::endl;
                 return true;
@@ -181,6 +185,12 @@ bool saveModel(const std::string & filename)
         std::cerr << "[AST] Cannot replace model file: " << error.message() << std::endl;
         return false;
     }
+
+    // Subsequent Ctrl+S must merge against this newly saved AST, not against
+    // the old .flow/.xml model.  Keep the bindings that identify surviving
+    // runtime nodes; the parsed verification AST has no such bindings.
+    if (options)
+        options->m_loaded_model = std::dynamic_pointer_cast<AstRootElement>(rootToSave->clone());
 
     std::cout << "[AST] Model saved in " << filename << std::endl;
     return true;
