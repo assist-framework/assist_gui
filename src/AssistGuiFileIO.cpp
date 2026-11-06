@@ -10,6 +10,7 @@
 #include <filesystem>
 #include <iostream>
 #include <sstream>
+#include <cstdlib>
 
 namespace assist::app::gui {
 
@@ -37,6 +38,8 @@ bool loadModel(const std::string & filename)
     }
 
     core::RootContext::getRootContext()->clear();
+    core::RootContext::getRootContext()->internalData()
+        .get_or_create<AstWriteOptions>()->m_loaded_model_complete = false;
     core::helper::FileRepository::setScenePath(filename);
     core::helper::FileRepository::setSceneDescription({});
     s_modelLoadValid = false;
@@ -96,6 +99,11 @@ void loadFromFile(const std::string & filename)
 
 bool saveModel(const std::string & filename)
 {
+    if (s_modelLoadValid && !core::RootContext::getRootContext()->internalData()
+                                 .get_or_create<AstWriteOptions>()->m_loaded_model_complete) {
+        std::cerr << "[AST] Refusing to save: the loaded scene contains missing components or unresolved connections" << std::endl;
+        return false;
+    }
     if (!s_modelLoadValid) {
         std::cerr << "[AST] Refusing to save a partially loaded model" << std::endl;
         return false;
@@ -163,6 +171,15 @@ bool saveModel(const std::string & filename)
     std::istringstream generated(output);
     if (!parser->read(generated, verification.get())) {
         std::cerr << "[AST] Generated model cannot be parsed; original file preserved" << std::endl;
+        // Opt-in diagnostic for malformed output. Never write the invalid XML
+        // to the requested scene path, even when diagnosing a failed save.
+        if (const char* dumpPath = std::getenv("ASSIST_AST_FAILED_XML_DUMP")) {
+            if (*dumpPath) {
+                std::ofstream dump(dumpPath, std::ios::binary | std::ios::trunc);
+                if (dump)
+                    dump.write(output.data(), static_cast<std::streamsize>(output.size()));
+            }
+        }
         return false;
     }
 
