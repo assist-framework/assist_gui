@@ -99,17 +99,25 @@ void loadFromFile(const std::string & filename)
 
 bool saveModel(const std::string & filename)
 {
+    auto criticalError = [](const char* msg){
+        std::cerr << "\033[31m\033[1m" // bold and red
+                  << "\n======[ AST Saving Error ]=====\n"
+                  << "\n" << msg << "\n"
+                  << "\n_______________________________\n"
+                  << "\033[0m" << std::endl;
+    };
+
     if (s_modelLoadValid && !core::RootContext::getRootContext()->internalData()
                                  .get_or_create<AstWriteOptions>()->m_loaded_model_complete) {
-        std::cerr << "[AST] Refusing to save: the loaded scene contains missing components or unresolved connections" << std::endl;
+        criticalError("[AST] Refusing to save: the loaded scene contains missing components or unresolved connections");
         return false;
     }
     if (!s_modelLoadValid) {
-        std::cerr << "[AST] Refusing to save a partially loaded model" << std::endl;
+        criticalError("[AST] Refusing to save a partially loaded model");
         return false;
     }
     if (filename.empty()) {
-        std::cerr << "[AST] Cannot save model without a filename" << std::endl;
+        criticalError("[AST] Cannot save model without a filename");
         return false;
     }
 
@@ -117,7 +125,7 @@ bool saveModel(const std::string & filename)
     // Preserve the active scene's preamble even when generating a fresh AST.
     root->setDescription(core::helper::FileRepository::getSceneDescription());
     if (!AstSaveFactory::invoke(core::RootContext::getRootContext(), root.get())) {
-        std::cerr << "[AST] Cannot save model to AST" << std::endl;
+        criticalError("[AST] Cannot save model to AST");
         return false;
     }
 
