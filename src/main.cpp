@@ -21,6 +21,7 @@
 #include <sys/socket.h>
 #include <signal.h>
 #include <unistd.h>
+#include <dlfcn.h>
 #if defined(__linux__)
 #include <sys/prctl.h>
 #endif
@@ -54,6 +55,20 @@ int forkControlFd() {
 
 int main(int argc, char* argv[])
 {
+#if !defined(_WIN32)
+    // The optional sketch plugin captures in this child process, before any
+    // window is created. Normal assist_gui startup is unchanged.
+    if (argc >= 2 && std::string(argv[1]) == "--sketch-capture") {
+        assist::core::helper::PluginRepository::load_plugin("assist_sketch");
+        using Capture = int (*)(int, char**);
+        const auto capture = reinterpret_cast<Capture>(dlsym(RTLD_DEFAULT, "assist_sketch_capture"));
+        if (!capture) {
+            std::cerr << "Sketch capture requires the assist_sketch plugin" << std::endl;
+            return 2;
+        }
+        return capture(argc - 1, argv + 1);
+    }
+#endif
     int controlFd = -1;
     bool controlled = false;
 #if !defined(_WIN32)
