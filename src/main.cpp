@@ -95,10 +95,20 @@ int main(int argc, char* argv[])
         // Closing the last visible window must not stop the running model.
         assist::visual::GlfwBackend::setClosePolicy(assist::visual::CLOSE_APP_NEVER);
     } else {
+        auto* glfw = assist::visual::GlfwBackend::getBackend();
+        if (!glfw) {
+            std::cerr << "Cannot initialize the GLFW backend" << std::endl;
+            return EXIT_FAILURE;
+        }
+        auto* backend = assist::visual::MainWindow::getBackend();
+        if (!backend->getBackend())
+            backend->setBackend(glfw);
         auto* window = assist::visual::MainWindow::create<assist::visual::ImguiWindow>(
             "assist_gui", 25);
-        if (!window)
+        if (!window) {
             std::cerr << "Cannot create glfw window" << std::endl;
+            return EXIT_FAILURE;
+        }
     }
 
     assist::ast::AstParserRegistry::setLoad(&assist::app::gui::loadFromFile);
