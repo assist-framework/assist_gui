@@ -107,24 +107,40 @@ bool saveModel(const std::string & filename)
                   << "\033[0m" << std::endl;
     };
 
-    if (s_modelLoadValid && !core::RootContext::getRootContext()->internalData()
-                                 .get_or_create<AstWriteOptions>()->m_loaded_model_complete) {
-        criticalError("[AST] Refusing to save: the loaded scene contains missing components or unresolved connections");
-        return false;
-    }
-    if (!s_modelLoadValid) {
-        criticalError("[AST] Refusing to save a partially loaded model");
-        return false;
-    }
     if (filename.empty()) {
         criticalError("[AST] Cannot save model without a filename");
         return false;
     }
 
+    auto options = core::RootContext::getRootContext()->internalData().get_or_create<AstWriteOptions>();
+    const bool incomplete = !s_modelLoadValid || !options->m_loaded_model_complete;
+    const auto source = core::helper::FileRepository::getScenePath();
+    std::error_code sourceError, targetError;
+    const auto sourcePath = std::filesystem::weakly_canonical(source, sourceError);
+    const auto targetPath = std::filesystem::weakly_canonical(filename, targetError);
+    const bool recoverySaveAs = incomplete && !source.empty() && !sourceError && !targetError &&
+                                sourcePath != targetPath;
+    if (incomplete && !recoverySaveAs) {
+        criticalError("[AST] The loaded scene is incomplete. Use Save As with a different filename; the original scene will not be overwritten");
+        return false;
+    }
+    if (recoverySaveAs)
+        std::cerr << "[AST] Recovery Save As: writing only the components and connections currently loaded to "
+                  << filename << ". Missing content will not be copied.\n";
+
     auto root = AstRootElement::create();
     // Preserve the active scene's preamble even when generating a fresh AST.
     root->setDescription(core::helper::FileRepository::getSceneDescription());
-    if (!AstSaveFactory::invoke(core::RootContext::getRootContext(), root.get())) {
+    // A recovery copy must reflect the live model. Never merge missing nodes
+    // back from the broken source AST or reuse their loaded values.
+    bool savedToAst = false;
+    if (recoverySaveAs) {
+        AstSaveStatus::ScopedLoadedValuesAsCurrent liveValues;
+        savedToAst = AstSaveFactory::invoke(core::RootContext::getRootContext(), root.get());
+    } else {
+        savedToAst = AstSaveFactory::invoke(core::RootContext::getRootContext(), root.get());
+    }
+    if (!savedToAst) {
         criticalError("[AST] Cannot save model to AST");
         return false;
     }
@@ -132,8 +148,7 @@ bool saveModel(const std::string & filename)
     auto * rootToSave = root.get();
     AstRootElement::SPtr incremental;
 
-    auto options = core::RootContext::getRootContext()->internalData().get_or_create<AstWriteOptions>();
-    if (options && options->m_write_incremental_model && options->m_loaded_model) {
+    if (!recoverySaveAs && options && options->m_write_incremental_model && options->m_loaded_model) {
         incremental = AstParserRegistry::increment(options->m_loaded_model, root);
         if (incremental)
             rootToSave = incremental.get();
@@ -156,10 +171,9 @@ bool saveModel(const std::string & filename)
     // both ASTs through the *target* parser can yield equality even though
     // copying the .flow source would produce an invalid .ts file.
     std::string output = buffer.str();
-    const auto source = core::helper::FileRepository::getScenePath();
     const bool sameFormat = !source.empty() &&
         std::filesystem::path(source).extension() == std::filesystem::path(filename).extension();
-    if (sameFormat && options && options->m_loaded_model) {
+    if (!recoverySaveAs && sameFormat && options && options->m_loaded_model) {
         std::ostringstream original;
         if (parser->write(original, options->m_loaded_model.get()) && original.str() == buffer.str()) {
             if (std::filesystem::path(filename) == std::filesystem::path(source)) {
@@ -214,8 +228,15 @@ bool saveModel(const std::string & filename)
     // Subsequent Ctrl+S must merge against this newly saved AST, not against
     // the old .flow/.xml model.  Keep the bindings that identify surviving
     // runtime nodes; the parsed verification AST has no such bindings.
-    if (options)
+    if (options) {
         options->m_loaded_model = std::dynamic_pointer_cast<AstRootElement>(rootToSave->clone());
+        if (recoverySaveAs)
+            options->m_loaded_model_complete = true;
+    }
+    if (recoverySaveAs) {
+        s_modelLoadValid = true;
+        core::helper::FileRepository::setScenePath(filename);
+    }
 
     std::cout << "[AST] Model saved in " << filename << std::endl;
     return true;
