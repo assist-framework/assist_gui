@@ -51,8 +51,11 @@ bool loadModel(const std::string & filename)
     auto options = core::RootContext::getRootContext()->internalData().get_or_create<AstWriteOptions>();
     options->m_loaded_model = root;
     core::helper::FileRepository::setSceneDescription(root->getDescription());
-    s_modelLoadValid = true;
-    return true;
+    // AstLoadFactory deliberately leaves incomplete graphs available for
+    // inspection and Recovery Save As. Report that load as unsuccessful so
+    // callers never treat a missing component as a valid scene.
+    s_modelLoadValid = options->m_loaded_model_complete;
+    return s_modelLoadValid;
 }
 
 void loadView(const std::string & scene)
