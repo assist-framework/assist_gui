@@ -69,6 +69,23 @@ int main(int argc, char* argv[])
         return capture(argc - 1, argv + 1);
     }
 #endif
+    std::string capturePath;
+    for (int i = 1; i < argc; ++i) {
+        if (std::string(argv[i]) == "--capture-bmp") {
+            if (++i >= argc) {
+                std::cerr << "Missing output path after --capture-bmp" << std::endl;
+                return 1;
+            }
+            capturePath = argv[i];
+        }
+    }
+    if (!capturePath.empty()) {
+#if defined(_WIN32)
+        _putenv_s("ASSIST_GUI_OFFSCREEN", "1");
+#else
+        ::setenv("ASSIST_GUI_OFFSCREEN", "1", 1);
+#endif
+    }
     int controlFd = -1;
     bool controlled = false;
 #if !defined(_WIN32)
@@ -147,6 +164,8 @@ int main(int argc, char* argv[])
                 return 1;
             }
             stopMillis = std::stod(argv[i]);
+        } else if (argument == "--capture-bmp") {
+            ++i;
         } else if (controlled && argument == "-plugin") {
             // Informational assist_main switch; keep the child scene argument intact.
         } else {
@@ -234,6 +253,22 @@ int main(int argc, char* argv[])
             &stopMillis, "stop", []() {
                 assist::core::helper::Scheduler::stop();
             }, stopMillis);
+    }
+
+    if (!capturePath.empty()) {
+        auto frames = std::make_shared<int>(0);
+        assist::core::helper::Scheduler::addScheduler(
+            frames.get(), "offline scene capture", [frames, capturePath]() {
+                if (++*frames < 12) return;
+                assist::visual::MainWindow* window = nullptr;
+                for (const auto& [candidate, content] : assist::visual::GlfwBackend::getAllWindows())
+                    if (content.name == "assist_gui") { window = candidate; break; }
+                const bool saved = window &&
+                    (assist::visual::GlfwBackend::renderOnce(window),
+                     assist::visual::GlfwBackend::saveBMP(window, capturePath, true));
+                if (!saved) std::cerr << "Cannot capture offscreen scene: " << capturePath << std::endl;
+                assist::core::helper::Scheduler::stop();
+            }, 25);
     }
 
     assist::core::helper::Scheduler::start();
